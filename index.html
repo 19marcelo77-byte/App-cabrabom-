@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🚂 App Ferroviário</title>
+
+<style>
+
+body{
+font-family:Arial,sans-serif;
+background:#e9edf2;
+margin:0;
+padding:15px;
+}
+
+.container{
+max-width:550px;
+margin:auto;
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+
+.relogio{
+background:#004080;
+color:white;
+padding:15px;
+border-radius:10px;
+text-align:center;
+margin-bottom:15px;
+}
+
+#hora{
+font-size:28px;
+font-weight:bold;
+}
+
+input,select,button{
+width:100%;
+padding:10px;
+margin-top:8px;
+box-sizing:border-box;
+border-radius:8px;
+}
+
+button{
+background:#0066cc;
+color:white;
+border:none;
+font-weight:bold;
+}
+
+.reg{
+background:#f5f5f5;
+padding:10px;
+margin-top:10px;
+border-left:5px solid #0066cc;
+border-radius:8px;
+}
+
+.linha{
+display:flex;
+gap:5px;
+}
+
+.linha button{
+flex:1;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="relogio">
+
+<div id="hora"></div>
+<div id="data"></div>
+
+</div>
+
+<h2>🚂 App Ferroviário</h2>
+
+<button onclick="abrirLista()">
+
+🚂 Lista de Trem
+
+</button>
+
+<div id="listaArea" style="display:none">
+
+<select id="tipoNovo">
+
+<option value="CAR">
+🚛 CAR
+</option>
+
+<option value="VAZ">
+🚋 VAZ
+</option>
+
+</select>
+
+<input
+id="novoTrem"
+placeholder="Ex:I12">
+
+<button
+onclick="adicionarTrem()">
+
+➕ Adicionar Trem
+
+</button>
+
+<hr>
+
+<h3>🚛 CARREGADOS</h3>
+
+<div id="listaCAR"></div>
+
+<hr>
+
+<h3>🚋 VAZIOS</h3>
+
+<div id="listaVAZ"></div>
+
+</div>
+
+<hr>
+
+<label>👨‍✈️ Maquinista</label>
+<input id="maq">
+
+<label>📋 Disposição</label>
+
+<select id="disp">
+
+<option>Sobreaviso</option>
+<option>Prontidão</option>
+<option>Passe</option>
+<option>Encerramento</option>
+
+</select>
+
+<label>⏰ Hora disposição</label>
+<input type="time" id="hd">
+
+<label>⏰ Hora acionamento</label>
+<input type="time" id="ha">
+
+<label>🚂 Prefixo</label>
+<input id="pref">
+
+<button onclick="salvar()">
+
+Registrar
+
+</button>
+
+<hr>
+
+<div class="linha">
+
+<button onclick="mostrar('TODOS')">
+📖 Todos
+</button>
+
+<button onclick="mostrar('CAR')">
+🚛 CAR
+</button>
+
+<button onclick="mostrar('VAZ')">
+🚋 VAZ
+</button>
+
+</div>
+
+<div id="historico"></div>
+
+</div>
+
+<script>
+
+let edit=-1;
+
+let registros=
+JSON.parse(
+localStorage.getItem("regs")
+)||[];
+
+let lista=
+JSON.parse(
+localStorage.getItem("lista")
+)||[];
+
+
+function relogio(){
+
+let d=new Date();
+
+document.getElementById("hora")
+.innerHTML=
+d.toLocaleTimeString("pt-BR");
+
+document.getElementById("data")
+.innerHTML=
+d.toLocaleDateString("pt-BR");
+
+}
+
+setInterval(relogio,1000);
+
+relogio();
+
+
+function abrirLista(){
+
+let area=
+document.getElementById(
+"listaArea"
+);
+
+area.style.display=
+
+area.style.display=="none"
+
+?
+
+"block"
+
+:
+
+"none";
+
+mostrarLista();
+
+}
+
+
+function adicionarTrem(){
+
+let p=
+document
+.getElementById("novoTrem")
+.value
+.toUpperCase()
+.trim();
+
+let tipo=
+document
+.getElementById("tipoNovo")
+.value;
+
+if(
+!/^[A-Z][0-9]{2}$/.test(p)
+){
+
+alert("Formato: I12");
+
+return;
+
+}
+
+lista.push({
+
+prefixo:p,
+tipo:tipo
+
+});
+
+salvarLista();
+
+document
+.getElementById(
+"novoTrem"
+).value="";
+
+}
+
+
+function salvarLista(){
+
+localStorage.setItem(
+
+"lista",
+
+JSON.stringify(
+lista
+)
+
+);
+
+mostrarLista();
+
+}
+
+
+function selecionar(i){
+
+document
+.getElementById(
+"pref"
+)
+
+.value=
+
+lista[i]
+.prefixo;
+
+}
+
+
+function subir(i){
+
+if(i>0){
+
+[lista[i],lista[i-1]]
+
+=
+
+[lista[i-1],lista[i]]
+
+}
+
+salvarLista();
+
+}
+
+
+function descer(i){
+
+if(
+i<lista.length-1
+){
+
+[lista[i],lista[i+1]]
+
+=
+
+[lista[i+1],lista[i]]
+
+}
+
+salvarLista();
+
+}
+
+
+function apagarTrem(i){
+
+lista.splice(
+i,
+1
+);
+
+salvarLista();
+
+}
+
+
+function mostrarLista(){
+
+let car=
+document.getElementById(
+"listaCAR"
+);
+
+let vaz=
+document.getElementById(
+"listaVAZ"
+);
+
+car.innerHTML="";
+vaz.innerHTML="";
+
+
+lista.forEach((t,i)=>{
+
+let destino=
+
+t.tipo=="CAR"
+
+?
+
+car
+
+:
+
+vaz;
+
+
+destino.innerHTML+=`
+
+<div class='reg'>
+
+🚂 ${t.prefixo}
+
+<div class='linha'>
+
+<button onclick='selecionar(${i})'>
+Selecionar
+</button>
+
+<button onclick='subir(${i})'>
+⬆️
+</button>
+
+<button onclick='descer(${i})'>
+⬇️
+</button>
+
+<button onclick='apagarTrem(${i})'>
+🗑️
+</button>
+
+</div>
+
+</div>
+
+`;
+
+});
+
+}
+
+
+function salvar(){
+
+let p=
+pref.value
+.toUpperCase();
+
+if(
+!/^[A-Z][0-9]{2}$/.test(p)
+){
+
+alert("Formato: I12");
+
+return;
+
+}
+
+let trem=
+
+lista.find(
+x=>x.prefixo==p
+);
+
+let tipo=
+
+trem
+
+?
+
+trem.tipo
+
+:
+
+"CAR";
+
+
+let obj={
+
+m:maq.value,
+d:disp.value,
+hd:hd.value,
+ha:ha.value,
+p:p,
+t:tipo,
+
+data:
+new Date()
+.toLocaleString()
+
+};
+
+
+if(edit>=0){
+
+registros[edit]=obj;
+
+edit=-1;
+
+}else{
+
+registros.unshift(
+obj
+);
+
+}
+
+
+lista=
+
+lista.filter(
+x=>
+x.prefixo!=p
+);
+
+salvarLista();
+
+localStorage.setItem(
+
+"regs",
+
+JSON.stringify(
+registros
+)
+
+);
+
+mostrar(
+"TODOS"
+);
+
+maq.value="";
+hd.value="";
+ha.value="";
+pref.value="";
+
+}
+
+
+function editar(i){
+
+let r=
+registros[i];
+
+maq.value=r.m;
+disp.value=r.d;
+hd.value=r.hd;
+ha.value=r.ha;
+pref.value=r.p;
+
+edit=i;
+
+window.scrollTo({
+top:0,
+behavior:"smooth"
+});
+
+}
+
+
+function excluir(i){
+
+registros.splice(
+i,
+1
+);
+
+localStorage.setItem(
+
+"regs",
+
+JSON.stringify(
+registros
+)
+
+);
+
+mostrar(
+"TODOS"
+);
+
+}
+
+
+function mostrar(f){
+
+historico.innerHTML="";
+
+let dados=
+registros;
+
+if(f!="TODOS"){
+
+dados=
+
+registros.filter(
+x=>x.t==f
+);
+
+}
+
+dados.forEach((r,i)=>{
+
+historico.innerHTML+=`
+
+<div class='reg'>
+
+👨‍✈️ ${r.m}<br>
+📋 ${r.d}<br>
+⏰ Disposição: ${r.hd}<br>
+⏰ Acionamento: ${r.ha}<br>
+🚂 ${r.p}<br>
+🚛 ${r.t}<br>
+📅 ${r.data}<br><br>
+
+<div class='linha'>
+
+<button onclick='editar(${i})'>
+✏️
+</button>
+
+<button onclick='excluir(${i})'>
+🗑️
+</button>
+
+</div>
+
+</div>
+
+`;
+
+});
+
+}
+
+mostrar("TODOS");
+mostrarLista();
+
+</script>
+
+</body>
+</html>
